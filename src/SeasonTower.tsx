@@ -928,6 +928,12 @@ export class SeasonTower extends React.Component<Props, State> {
     if (!data) return <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#9298a1', fontSize: '14px', minHeight: '200px' }}>{uefa ? 'Loading the three UEFA cups…' : 'Loading all five leagues…'}</div>
     const maxP = Math.max(10, ...data.map(d => (d.leader ? d.leader.Pts : 0)))
     const barcode = !uefa && v.ovMode === 'barcode'
+    // barcode: every box the same size in all five cards. Columns are sized for the biggest league
+    // (20 clubs) and towers for the longest season (38 matchdays), so an 18-club / 34-matchday league
+    // is narrower and shorter instead of stretched, and its empty slots are exactly its games to play.
+    const live = data.filter(d => !d.empty)
+    const maxN = Math.max(1, ...live.map(d => d.clubs.length)), maxMd = Math.max(1, ...live.map(d => d.totalMd))
+    const colW = (n = 1) => `calc((100% + 2px) * ${n} / ${maxN} - 2px)`
     // qualification zones by finishing position (indicative). Domestic: top-4 CL, 5 EL, 6 Conference, bottom-3 relegation.
     // UEFA league phase (36 teams): top-8 → Round of 16, 9–24 → knockout play-off, 25–36 → eliminated.
     const zoneCol = uefa
@@ -939,7 +945,7 @@ export class SeasonTower extends React.Component<Props, State> {
         {data.map(lg => {
           const dimFrom = uefa ? 24 : lg.clubs.length - 3   // dim the non-qualifying tail (UEFA: 25–36 out · domestic: bottom-3 relegation)
           const leaderCrest = lg.leader ? logoFile(lg.id, lg.leader.code) : ''
-          const chip: React.CSSProperties = { fontSize: '9.5px', fontWeight: 800, color: '#9298a1', background: '#F1F2F4', borderRadius: '6px', padding: '3px 6px', whiteSpace: 'nowrap' }
+          const chip: React.CSSProperties = { fontSize: '9.5px', fontWeight: 800, color: '#9298a1', background: '#F1F2F4', borderRadius: '6px', padding: '3px 5px', whiteSpace: 'nowrap' }
           return (
             <div key={lg.id} onClick={() => this.openFromOverview(lg.id)} style={{ flex: '1 1 0', minWidth: '176px', display: 'flex', flexDirection: 'column', background: '#fff', border: '1px solid #E7E9EC', borderRadius: '14px', padding: '12px 12px 10px', cursor: 'pointer' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '7px', marginBottom: '8px' }}>
@@ -962,7 +968,7 @@ export class SeasonTower extends React.Component<Props, State> {
                     <span style={{ ...chip, marginLeft: 'auto' }}>Played <b style={{ color: '#15181d' }}>{lg.played}/{Math.round(lg.totalMd * lg.clubs.length / 2)}</b></span>
                   </div>
                   {/* line 3: goals · avg · W-D */}
-                  <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap', marginBottom: '11px' }}>
+                  <div style={{ display: 'flex', gap: '3px', flexWrap: 'nowrap', overflow: 'hidden', marginBottom: '11px' }}>
                     <span style={chip}>Goals <b style={{ color: '#15181d' }}>{lg.goals}</b></span>
                     <span style={chip}>Avg <b style={{ color: '#15181d' }}>{lg.played ? (lg.goals / lg.played).toFixed(2) : '—'}</b></span>
                     <span style={chip}>W‑D <b style={{ color: '#15181d' }}>{lg.wSum}·{lg.dSum}</b> {lg.played ? `${Math.round(100 * lg.wSum / lg.played)}%` : ''}</span>
@@ -970,14 +976,14 @@ export class SeasonTower extends React.Component<Props, State> {
                   </div>
                   <div onMouseMove={this.ovHover} onMouseLeave={this.ovHide} style={{ position: 'relative', flex: '1 1 0', minHeight: '120px', display: 'flex', alignItems: 'flex-end', gap: '2px', borderBottom: '1px solid #E7E9EC' }}>
                     {/* unified qualification-zone bands behind the bars — one continuous block per zone run (not per team) */}
-                    <div style={{ position: 'absolute', inset: 0, display: 'flex', zIndex: 0 }}>
-                      {(() => { const runs: { zc: string; n: number }[] = []; lg.clubs.forEach((_: any, i: number) => { const zc = zoneCol(i + 1, lg.clubs.length); const last = runs[runs.length - 1]; if (last && last.zc === zc) last.n++; else runs.push({ zc, n: 1 }) }); return runs.map((r, ri) => <div key={ri} style={{ flex: r.n, background: r.zc === '#8b9098' ? 'transparent' : hexA(r.zc, 0.13) }} />) })()}
+                    <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: barcode ? `calc((100% + 1px) * ${lg.totalMd} / ${maxMd} - 1px)` : '100%', display: 'flex', zIndex: 0 }}>
+                      {(() => { const runs: { zc: string; n: number }[] = []; lg.clubs.forEach((_: any, i: number) => { const zc = zoneCol(i + 1, lg.clubs.length); const last = runs[runs.length - 1]; if (last && last.zc === zc) last.n++; else runs.push({ zc, n: 1 }) }); return runs.map((r, ri) => <div key={ri} style={{ ...(barcode ? { flex: '0 0 auto', width: ri === runs.length - 1 ? colW(r.n) : `calc((100% + 2px) * ${r.n} / ${maxN})` } : { flex: r.n }), background: r.zc === '#8b9098' ? 'transparent' : hexA(r.zc, 0.13) }} />) })()}
                     </div>
                     {lg.clubs.map((c: any, i: number) => barcode ? (
                       /* barcode mode: one slot per matchday, matchday 1 at the bottom, so a row of boxes is the same
                          matchday for every club; a game not yet played (or postponed) is a faint slot, as in the barcode,
                          translucent so the zone bands still read through */
-                      <div key={c.code} data-ovc={`${lg.id}:${c.code}`} style={{ position: 'relative', zIndex: 1, flex: '1 1 0', minWidth: 0, height: '100%', display: 'flex', flexDirection: 'column-reverse', gap: '1px' }}>
+                      <div key={c.code} data-ovc={`${lg.id}:${c.code}`} style={{ position: 'relative', zIndex: 1, flex: '0 0 auto', width: colW(), minWidth: 0, height: `calc((100% + 1px) * ${lg.totalMd} / ${maxMd} - 1px)`, display: 'flex', flexDirection: 'column-reverse', gap: '1px' }}>
                         {c.seq.map((r: any, k: number) => <div key={k} data-ovm={k} style={{ flex: '1 1 0', minHeight: 0, borderRadius: '1.5px', background: r && r.res ? RES6[res6(r.gf, r.ga)][0] : 'rgba(21,24,29,.06)' }} />)}
                       </div>
                     ) : (
@@ -988,7 +994,7 @@ export class SeasonTower extends React.Component<Props, State> {
                   </div>
                   <div style={{ display: 'flex', gap: '2px', marginTop: '3px' }}>
                     {lg.clubs.map((c: any, i: number) => (
-                      <div key={c.code} style={{ flex: '1 1 0', minWidth: 0, height: '26px', display: 'flex', alignItems: 'flex-start', justifyContent: 'center' }}>
+                      <div key={c.code} style={{ ...(barcode ? { flex: '0 0 auto', width: colW() } : { flex: '1 1 0' }), minWidth: 0, height: '26px', display: 'flex', alignItems: 'flex-start', justifyContent: 'center' }}>
                         <span style={{ fontSize: '8.5px', fontWeight: 900, letterSpacing: '.3px', color: zoneCol(i + 1, lg.clubs.length), writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}>{c.abbr}</span>
                       </div>
                     ))}
