@@ -229,14 +229,14 @@ function coachStoryHTML(ctx: Ctx, lg: string, code: string, cid: string, recs: D
       <span>his XI in every game · ↓ taken off · ⇄ his first change (hover a game for all of them) · <i class="yc"></i><i class="rc"></i> his bookings${lg === 'ITA' ? ' · number: Fantacalcio mark' : ''} · greyed: another coach on the bench</span></div>`
 }
 
-// the Goals view of a player with league goals: the club's goals and how they came (the team card's Goals tab), his part
-// solid in every bar; the net and the pitch draw only his goals and shots. The club's squad (roles, photos)
+// the Goals view of a player with league goals: his shots and how they ended, by kind (the bars split goal · saved · off
+// target · blocked); the net and the pitch draw only his goals and shots. The club's squad (roles, photos)
 // comes from its team card data, loaded with the shot map the first time the view is used
 const TEAM_FILES = import.meta.glob('../data/teams-*.js')
 const TEAMCARDS: Record<string, Promise<Dict>> = {}
 const teamsOf = (lg: string, season: string) => TEAMCARDS[lg + season] ??= (TEAM_FILES[`../data/teams-${lg}-${season}.js`]?.() ?? Promise.resolve({ TEAMCARDS: { teams: [] } })).then(m => (m as Dict).TEAMCARDS)
 const PLAYER_GOALS_HELP = `<div class="mt-top">How to read it</div><div class="ghl"><p>His goals among his club's. <b>Top</b>: where each goal went in, the goal seen from the shooter's side. <b>Bottom</b>: where every shot of the club was taken from, attacking up — <b>●</b> a goal · <b>○</b> saved · <b>×</b> off target or blocked.</p>
-  <p>The goal and the pitch show only his: his goals (●), his saved shots (○) and the rest of his shots (×). <b>Shots</b>: all his shots by result (goal, saved, off target, blocked), his only. In the bars below, the faint full bar is the club's season, the solid part his share; shots and xG are his. On the right, the games he scored in: the result, the opponent (@ away), his goals. Hover a goal for its card, click it for the match; <b>click a bar</b> or a game to keep only those of his goals and shots (click again, or anywhere else, to clear). Data: FotMob shot map.</p></div>`
+  <p>The goal and the pitch show only his: his goals (●), his saved shots (○) and the rest of his shots (×). <b>Shots</b>: all his shots by result — goal, saved, off target, blocked. The bars on the left split his shots of each kind the same way (open play, left foot, inside the box, each spell of the game); the number is his goals / his shots. Everything here is his alone; the big number's "of" is the club's goals. On the right, the games he scored in: the result, the opponent (@ away), his goals. Hover a goal for its card, click it for the match; <b>click a bar</b> or a game to keep only those of his goals and shots (click again, or anywhere else, to clear). Data: FotMob shot map.</p></div>`
 async function fillGoals(pg: HTMLElement, season: string) {
   if (pg.dataset.done) return; pg.dataset.done = '1'
   const [lg, code, id] = pg.dataset.goals!.split('|')

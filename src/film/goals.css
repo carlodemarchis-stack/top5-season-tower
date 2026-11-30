@@ -76,3 +76,7 @@ body.view-goals .card.hasg .pane-pgoals{display:block}
 .gshb{gap:4px}.gshbar{display:flex;gap:2px;height:9px}.gshseg{display:block;height:100%;min-width:3px;border-radius:2px;cursor:pointer;transition:opacity .15s}.gshseg.off{opacity:.18}
 .gshlg{display:flex;flex-wrap:wrap;gap:2px 10px}.gkr.gshl{display:inline-flex;align-items:baseline;gap:3px;margin:0 -4px;padding:1px 4px}.gshl em{font-style:normal;font-weight:900;font-size:11px;line-height:1}.gshl b{text-align:left}.gshl span{overflow:visible}
 .gcol>.gshb{margin-bottom:10px}.gcol.filt .gkr.gshl.zero:not(.on){opacity:.35}   /* the Shots bar over the goal */
+/* a player's bars: his shots of each kind, split goals · saved · off target · blocked; the number = goals/shots */
+.gkr.gsx:not(.gkc){grid-template-columns:78px 1fr 34px}.gsx b small{font-size:.8em;font-weight:600;color:#9aa0a8}
+.gsxw{position:absolute;left:0;top:0;width:100%;height:100%;display:flex}.gsxw .gsxs{flex:none;height:100%;min-width:0;transition:width .15s,height .15s}.gsxw .gsxs:first-child{border-radius:2px 0 0 2px}
+.gsxw.v{flex-direction:column-reverse}.gsxw.v .gsxs{width:100%;height:auto}.gsx .bw s{opacity:.35}
