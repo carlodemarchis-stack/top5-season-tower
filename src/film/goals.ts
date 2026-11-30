@@ -15,10 +15,10 @@ const GTIPS = new Map<string, string>()   // a goal's hover card, by its key
 const WHEN = ['1–15', '16–30', '31–45', '45+', '46–60', '61–75', '76–90', '90+']
 const whenOf = (m: number) => { const base = Math.floor(m), extra = Math.round((m - base) * 100)
   return base >= 90 && extra ? '90+' : base >= 45 && base < 46 && extra ? '45+' : base <= 15 ? '1–15' : base <= 30 ? '16–30' : base <= 45 ? '31–45' : base <= 60 ? '46–60' : base <= 75 ? '61–75' : base <= 90 ? '76–90' : '90+' }
-const GROW = new Map<string, string>(), GV = new Map<string, Dict>()
+const GROW = new Map<string, string>(), GV = new Map<string, Dict>()   // a grouped goal's row in the list card, and its filter values
 // a shot's result (the Shots bar on a player's card): goal, saved, off target (the post included), blocked
 const RES: Record<string, string> = { g: 'goals', s: 'saved', o: 'off target', p: 'off target', b: 'blocked' }
-const SV = new Map<string, Dict[]>()   // a player's shots, each its filter values — the Shots bar recounts from them   // a grouped goal's row in the list card, and its filter values
+const SV = new Map<string, Dict[]>()   // a player's shots, each its filter values — the Shots bar recounts from them
 // the list card of a group of goals from one spot: every goal (the ones the filters leave), a row each — the first six on
 // hover, all of them once pinned (a click), each row opening its match card
 function stackTip(el: HTMLElement) {
@@ -94,7 +94,6 @@ export function goalKit(lg: string, code: string, recs: Dict[], S: Dict, squad: 
     return `<div class="gk" data-side="${lb}"${me ? ` data-fix="who=${me}"` : ''}><div class="sec">${me ? 'His goals' : lb}${help}</div>
       <div class="gkn"><b data-n="${gN(L)}">${gN(me ? Ls : L)}</b><span><i class="gof">${me ? `of ${gN(L)} ` : ''}</i>goals${og ? ` <em>+${og} own goal${og === 1 ? '' : 's'}</em>` : ''}</span></div>
       <div class="gks"><span><b>${Ls.length}</b> shots · <b>${sot}</b> on target</span><span>xG <b>${xg(Ls).toFixed(1)}</b><i class="ghelp xgh" aria-label="What is xG">?</i> · <em class="${(lb === 'Conceded' ? d <= 0 : d >= 0) ? 'up' : 'dn'}"><b>${d >= 0 ? '+' : ''}${d.toFixed(1)}</b> vs xG</em></span></div>
-      ${me ? shotBar(Ls, fill) : ''}
       ${bars('How', count(G, s => SIT[s.sit] || 'other'), fill)}${bars('With', count(G.filter(s => BODY[s.body]), s => BODY[s.body]), fill)}${bars('From', ([['inside the box', nIn], ['outside', G.length - nIn]] as [string, number][]).filter(r => r[1]), fill)}${lb === 'Scored' ? bars('By', (['starters', 'off the bench'].map(k => [k, G.filter(g => g.by === k).length]) as [string, number][]).filter(r => r[1]), fill) : ''}${big ? bars('Role', (Object.values(ROLE).map(k => [k, G.filter(g => g.role === k).length]) as [string, number][]).filter(r => r[1]), fill) : ''}${when(G, fill)}</div>` }
   // a player's shots by result — one bar split goal / saved / off target / blocked, his only (no club behind it); each part
   // a filter like the bars below (data-g="res"): the drawings keep only those shots, the goal bars count only goals
@@ -106,14 +105,15 @@ export function goalKit(lg: string, code: string, recs: Dict[], S: Dict, squad: 
   // When: the goals by 15-minute spell, stoppage time apart (45+, 90+) — eight small columns, each a filter too
   const when = (G: Dict[], fill: string) => { const n = WHEN.map(w => G.filter(g => whenOf(g.min) === w).length), mx = Math.max(1, ...n)
     return `<div class="gkb"><div class="gkt">When</div><div class="gkh">${WHEN.map((w, i) => `<div class="gkr gkc"${n[i] ? ` data-g="when" data-v="${w}" data-n="${n[i]}" title="${w}': ${n[i]} goal${n[i] === 1 ? '' : 's'} — show only these"` : ''}><b${w.endsWith('+') ? ' class="xt"' : ''}>${n[i] || ''}</b><u class="cw" style="height:${Math.max(2, Math.round(n[i] / mx * 34))}px"><s style="background:${fill}"></s><i style="height:100%;background:${fill}"></i></u><span${w.endsWith('+') ? ' class="xt"' : ''}>${w.replace(/^\d+–/, '')}</span></div>`).join('')}</div></div>` }
-  const col = (L: Dict[], fill: string, side: string) => `<div class="gcol" data-side="${side}">${frame(L, fill)}${pitch(L, fill)}</div>`
+  // top: a player's Shots bar, over the goal
+  const col = (L: Dict[], fill: string, side: string, top = '') => `<div class="gcol" data-side="${side}">${top}${frame(L, fill)}${pitch(L, fill)}</div>`
   // the scorers (a filter group too): photo, name, a bar, goals — most first
   const scorers = (G: Dict[], fill: string) => { const by: Record<string, Dict> = {}
     for (const g of G) if (g.pid) { const o = (by[g.pid] ||= { id: g.pid, name: g.name, n: 0, xg: 0 }); o.n++; o.xg += g.xg }
     const L = Object.values(by).sort((a, b) => b.n - a.n || b.xg - a.xg), mx = Math.max(1, ...L.map(x => x.n))
     return `<div class="gk gksc" data-side="Scored"><div class="sec">Scorers<span class="gsum"><b>${L.length}</b> players</span></div><div class="gkb">${L.map(x => { const ph = thumb(x.id)
       return `<div class="gkr gkp" data-g="who" data-v="${x.id}" data-n="${x.n}" data-mx="${mx}" title="${esc(x.name)}: ${x.n} goal${x.n === 1 ? '' : 's'}, xG ${x.xg.toFixed(1)} — show only his goals">${ph ? `<img src="${ph}" alt="" loading="lazy">` : '<i class="nop"></i>'}<span>${esc(x.name)}</span><u class="bw"><s style="width:${x.n / mx * 100}%;background:${fill}"></s><i style="width:${x.n / mx * 100}%;background:${fill}"></i></u><b>${x.n}</b></div>` }).join('')}</div></div>` }
-  return { F, A, gN, kpis, col, scorers }
+  return { F, A, gN, kpis, col, scorers, shotBar }
 }
 // the goal net's mesh, once per page (the goal drawings fill with it)
 export const GNET = `<svg width="0" height="0" style="position:absolute"><defs><pattern id="gnet" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M4 0H0V4" fill="none" stroke="#dfe3e6" stroke-width=".4"/></pattern></defs></svg>`
@@ -126,9 +126,9 @@ export function applyGoalFilters(gk0: HTMLElement) {
   const side = gk0.dataset.side, gt = gk0.closest('.gt')!, gks = [...gt.querySelectorAll<HTMLElement>(`.gk[data-side="${side}"]`)], gk = gks[0]
   const want: Record<string, string[]> = {}
   const fix = gk.dataset.fix?.split('='); if (fix) want[fix[0]] = [fix[1]]   // a player's column: his goals, always
-  gks.forEach(k => k.querySelectorAll<HTMLElement>('.gkr.on').forEach(r => (want[r.dataset.g!] ||= []).push(r.dataset.v!)))
-  const any = Object.keys(want).length; gks.forEach(k => k.classList.toggle('filt', !!any))
   const col = gt.querySelector<HTMLElement>(`.gcol[data-side="${side}"]`)!
+  ;[...gks, col].forEach(k => k.querySelectorAll<HTMLElement>('.gkr.on').forEach(r => (want[r.dataset.g!] ||= []).push(r.dataset.v!)))
+  const any = Object.keys(want).length; gks.forEach(k => k.classList.toggle('filt', !!any)); col.classList.toggle('filt', !!any)
   const ok = (v: Dict) => Object.entries(want).every(([k, vs]) => vs.includes(v[k] || ''))
   // a player's column keeps the club's other goals on show, faded (dim) — elsewhere a goal left out is hidden
   // (a player's column draws only his own goals now, so a goal left out is hidden there too)
@@ -151,10 +151,10 @@ export function applyGoalFilters(gk0: HTMLElement) {
   const goals: Dict[] = [...col.querySelectorAll<HTMLElement>('.gnp .gm[data-gk]')].map(g => g.dataset)
   col.querySelectorAll<HTMLElement>('.gst').forEach(g => g.dataset.gs!.split(' ').forEach(k => goals.push(GV.get(k) || {})))
   // the Shots bar (a player's): each part recounted from his shots within the other filters; the parts not picked fade
-  gks.forEach(k => k.querySelectorAll<HTMLElement>('.gshb').forEach(sb => { const L = SV.get(sb.dataset.sv!) || [], picked = want.res
+  col.querySelectorAll<HTMLElement>('.gshb').forEach(sb => { const L = SV.get(sb.dataset.sv!) || [], picked = want.res
     sb.querySelectorAll<HTMLElement>('.gshl').forEach(r => { const cnt = L.filter(v => v.res === r.dataset.v && Object.entries(want).every(([k, vs]) => k === 'res' || vs.includes(v[k] || ''))).length
       r.querySelector('b')!.textContent = String(cnt); r.classList.toggle('zero', !!any && !cnt) })
-    sb.querySelectorAll<HTMLElement>('.gshseg').forEach(g => g.classList.toggle('off', !!picked && !picked.includes(g.dataset.v!))) }))
+    sb.querySelectorAll<HTMLElement>('.gshseg').forEach(g => g.classList.toggle('off', !!picked && !picked.includes(g.dataset.v!))) })
   gks.flatMap(k => [...k.querySelectorAll<HTMLElement>('.gkr[data-g]:not(.gshl)')]).forEach(r => {
     const grp = r.dataset.g!, full = +r.dataset.n!
     const cnt = any ? goals.filter(v => v[grp] === r.dataset.v && Object.entries(want).every(([k, vs]) => k === grp || vs.includes(v[k] || ''))).length : full
@@ -177,10 +177,10 @@ export function initGoals(film: HTMLElement, help: (el: HTMLElement) => string) 
   film.addEventListener('click', e => {
     const t = e.target as HTMLElement, seg = t.closest<HTMLElement>('.gshseg')
     const row = seg ? seg.closest('.gshb')!.querySelector<HTMLElement>(`.gshl[data-v="${seg.dataset.v}"]`) : t.closest<HTMLElement>('.gkr[data-g]')
-    if (row) { row.classList.toggle('on'); applyGoalFilters(row.closest<HTMLElement>('.gk')!); return }
+    if (row) { row.classList.toggle('on'); applyGoalFilters(row.closest<HTMLElement>('.gk, .gcol')!); return }
     // a click anywhere else (not on a goal, which opens its match or its list) clears every filter
     if (t.closest('.gm, .gst, .gsv')) return
-    film.querySelectorAll<HTMLElement>('.gk.filt').forEach(gk => { gk.querySelectorAll('.gkr.on').forEach(r => r.classList.remove('on')); applyGoalFilters(gk) })
+    film.querySelectorAll<HTMLElement>('.gk.filt').forEach(gk => { gk.closest('.gt')!.querySelectorAll(`[data-side="${gk.dataset.side}"] .gkr.on`).forEach(r => r.classList.remove('on')); applyGoalFilters(gk) })
   })
   initTip(film, '.ghelp', el => el.classList.contains('xgh') ? XG_HELP : help(el))
   // a goal in the Goals tab: its card above the column's goal, the same goal lit in the net and on the pitch, the rest faded

@@ -75,3 +75,4 @@ body.view-goals .card.hasg .pane-pgoals{display:block}
 /* a player's Shots bar: one bar split goal / saved / off target / blocked, a legend under it — each part a filter */
 .gshb{gap:4px}.gshbar{display:flex;gap:2px;height:9px}.gshseg{display:block;height:100%;min-width:3px;border-radius:2px;cursor:pointer;transition:opacity .15s}.gshseg.off{opacity:.18}
 .gshlg{display:flex;flex-wrap:wrap;gap:2px 10px}.gkr.gshl{display:inline-flex;align-items:baseline;gap:3px;margin:0 -4px;padding:1px 4px}.gshl em{font-style:normal;font-weight:900;font-size:11px;line-height:1}.gshl b{text-align:left}.gshl span{overflow:visible}
+.gcol>.gshb{margin-bottom:10px}.gcol.filt .gkr.gshl.zero:not(.on){opacity:.35}   /* the Shots bar over the goal */
