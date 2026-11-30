@@ -21,7 +21,7 @@
 .gkh .gkr i{width:70%;min-height:2px;border-radius:2px 2px 0 0}.gkh .gkr b{font-size:10px;line-height:1}.gkh .gkr span{color:#9aa0a8;font-weight:700;white-space:nowrap}
 .gkr[data-g]{cursor:pointer;border-radius:4px;margin:0 -4px;padding:clamp(0px,.12vh,1px) 4px}.gkr[data-g]:hover{background:#eceef0}
 .gkr.on{background:#e3e6ea}.gkr.on span{color:#15181d;font-weight:800}   /* the bars as filters */
-.gm.hid{display:none}.gof{font-style:normal;margin-right:4px}
+.gm.hid,.gsh.hid{display:none}.gof{font-style:normal;margin-right:4px}
 .gkr{display:grid;grid-template-columns:78px 1fr 18px;align-items:center;gap:5px;font-size:11px;color:#5b626c}.gkr span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gkr i{height:7px;border-radius:2px;min-width:2px}.gkr b{text-align:right;color:#15181d;font-weight:800}
 .gt svg{display:block;width:100%}.gt .gnf{margin-bottom:4px}
 .gt svg .gm{r:calc(7.5px * var(--u,.17));stroke-width:calc(1.6px * var(--u,.17))}   /* one size on screen: --u from sizeGoalDots() */

@@ -63,7 +63,7 @@ export function goalKit(lg: string, code: string, recs: Dict[], S: Dict, squad: 
   // the half pitch, attacking up (68 wide, the 35 m in front of the goal): ● a goal · ○ saved · × the rest. FotMob's y
   // runs from the shooter's RIGHT (checked against ESPN's "left / right side of the box": 1,453 to 4), so x = 68 − y
   const pitch = (L: Dict[], fill: string) => `<svg class="gnp" viewBox="0 -1 68 36"><rect x="0" y="0" width="68" height="35" rx=".8" fill="#e8eee8"/><g fill="none" stroke="#fff" stroke-width=".4"><rect x="13.84" y="0" width="40.32" height="16.5"/><rect x="24.84" y="0" width="18.32" height="5.5"/><path d="M26.7 16.5a9.15 9.15 0 0 0 14.6 0"/></g><rect x="30.34" y="-1" width="7.32" height="1" fill="#15181d"/>
-    ${L.filter(s => s.x >= 70 && s.out !== 'g').map(s => s.out === 's' ? `<circle cx="${68 - s.y}" cy="${105 - s.x}" r=".55" fill="#fff" style="stroke:${fill}" stroke-width=".3" opacity=".6"/>` : `<path d="M${68 - s.y - .45} ${105 - s.x - .45}l.9 .9m0-.9l-.9 .9" stroke="#9aa0a8" stroke-width=".25" opacity=".55"/>`).join('')}
+    ${L.filter(s => s.x >= 70 && s.out !== 'g').map(s => s.out === 's' ? `<circle class="gsh"${fv(s)} cx="${68 - s.y}" cy="${105 - s.x}" r=".55" fill="#fff" style="stroke:${fill}" stroke-width=".3" opacity=".6"/>` : `<path class="gsh"${fv(s)} d="M${68 - s.y - .45} ${105 - s.x - .45}l.9 .9m0-.9l-.9 .9" stroke="#9aa0a8" stroke-width=".25" opacity=".55"/>`).join('')}
     ${groups(L.filter(s => s.out === 'g')).map(G => { const s = G[0], cx = 68 - s.y, cy = Math.min(33.8, Math.max(1.3, 105 - s.x))
       if (G.length === 1) return `<circle class="gm" data-gk="${s.key}"${href(s)}${fv(s)} cx="${cx}" cy="${cy}" r="1.2" style="fill:${fill}" stroke="#fff" stroke-width=".3"/>`
       // several goals from one spot (every penalty, tap-ins): one dot with the count; hover lists them, click pins the list
@@ -118,6 +118,10 @@ export function applyGoalFilters(gk0: HTMLElement) {
   // a player's column keeps the club's other goals on show, faded (dim) — elsewhere a goal left out is hidden
   const soft = !!fix, off = soft ? 'dim' : 'hid'
   col.querySelectorAll<SVGElement>('.gm[data-gk]').forEach(g => g.classList.toggle(off, !ok(g.dataset)))
+  // the other shots (saved ○, the rest ×) follow the bars too — every shot of that kind stays, the rest go. A player's
+  // standing filter (his goals) leaves them alone: the club's shots stay on show around his
+  const okShot = (v: Dict) => Object.entries(want).every(([k, vs]) => (fix && k === fix[0] && vs.length === 1 && vs[0] === fix[1]) || vs.includes(v[k] || ''))
+  col.querySelectorAll<SVGElement>('.gsh').forEach(g => g.classList.toggle('hid', !okShot(g.dataset)))
   // a group: the goals that pass, its count redrawn; hidden (faded) when none does
   let inGroups = 0
   col.querySelectorAll<SVGElement>('.gst').forEach(g => { const all = g.dataset.gs!.split(' '), vis = all.filter(k => ok(GV.get(k) || {}))
