@@ -230,13 +230,13 @@ function coachStoryHTML(ctx: Ctx, lg: string, code: string, cid: string, recs: D
 }
 
 // the Goals view of a player with league goals: the club's goals and how they came (the team card's Goals tab), his part
-// solid in every bar and his goals lit in the net and on the pitch, the rest faded. The club's squad (roles, photos)
+// solid in every bar; the net and the pitch draw only his goals and shots. The club's squad (roles, photos)
 // comes from its team card data, loaded with the shot map the first time the view is used
 const TEAM_FILES = import.meta.glob('../data/teams-*.js')
 const TEAMCARDS: Record<string, Promise<Dict>> = {}
 const teamsOf = (lg: string, season: string) => TEAMCARDS[lg + season] ??= (TEAM_FILES[`../data/teams-${lg}-${season}.js`]?.() ?? Promise.resolve({ TEAMCARDS: { teams: [] } })).then(m => (m as Dict).TEAMCARDS)
 const PLAYER_GOALS_HELP = `<div class="mt-top">How to read it</div><div class="ghl"><p>His goals among his club's. <b>Top</b>: where each goal went in, the goal seen from the shooter's side. <b>Bottom</b>: where every shot of the club was taken from, attacking up — <b>●</b> a goal · <b>○</b> saved · <b>×</b> off target or blocked.</p>
-  <p>His goals are in full colour, his team-mates' faded. In the bars, the faint full bar is the club's season, the solid part his share; shots and xG are his. On the right, the games he scored in: the result, the opponent (@ away), his goals. Hover a goal for its card, click it for the match; <b>click a bar</b> or a game to keep only those of his goals (click again, or anywhere else, to clear). Data: FotMob shot map.</p></div>`
+  <p>The goal and the pitch show only his: his goals (●), his saved shots (○) and the rest of his shots (×). In the bars, the faint full bar is the club's season, the solid part his share; shots and xG are his. On the right, the games he scored in: the result, the opponent (@ away), his goals. Hover a goal for its card, click it for the match; <b>click a bar</b> or a game to keep only those of his goals and shots (click again, or anywhere else, to clear). Data: FotMob shot map.</p></div>`
 async function fillGoals(pg: HTMLElement, season: string) {
   if (pg.dataset.done) return; pg.dataset.done = '1'
   const [lg, code, id] = pg.dataset.goals!.split('|')
@@ -255,7 +255,7 @@ async function fillGoals(pg: HTMLElement, season: string) {
     return (T.players as Dict[]).some(x => String(x.id) === id && (x.st || (M.subs as Dict[] || []).some(s => String(s.on) === id))) }).length
   const games = [...by.values()].sort((a, b) => a[0].md - b[0].md).map(G => { const s = G[0], [bg, fg] = RES6[res6(s.gf, s.ga)], n = G.length
     return `<div class="gkr gkm" data-g="gm" data-v="${s.mid}" data-n="${n}" title="MD ${s.md} · ${s.ha === 'H' ? 'vs' : 'at'} ${esc(s.opp)} ${s.gf}-${s.ga}: ${n} goal${n === 1 ? '' : 's'} — show only these"><i style="background:${bg};color:${fg}">${s.gf}-${s.ga}</i><span>${s.ha === 'H' ? '' : '@'}${esc(s.opp)}</span><b>${n}</b></div>` }).join('')
-  pg.innerHTML = `${GNET}<div class="gt gtme">${K.kpis('Scored', K.F, 'var(--c2)', 0, '<i class="ghelp" aria-label="How to read it">?</i>', true, id)}${K.col(K.F, 'var(--c2)', 'Scored')}<div class="gk gkms" data-side="Scored"><div class="sec">Scored in<span class="gkmn"><b>${by.size}</b> of ${played} game${played === 1 ? '' : 's'}</span></div><div class="gkb">${games}</div></div></div>`
+  pg.innerHTML = `${GNET}<div class="gt gtme">${K.kpis('Scored', K.F, 'var(--c2)', 0, '<i class="ghelp" aria-label="How to read it">?</i>', true, id)}${K.col(K.F.filter(s => s.pid === id), 'var(--c2)', 'Scored')}<div class="gk gkms" data-side="Scored"><div class="sec">Scored in<span class="gkmn"><b>${by.size}</b> of ${played} game${played === 1 ? '' : 's'}</span></div><div class="gkb">${games}</div></div></div>`
   applyGoalFilters(pg.querySelector<HTMLElement>('.gk')!); requestAnimationFrame(sizeGoalDots)
 }
 
