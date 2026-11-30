@@ -42,16 +42,17 @@ export function goalKit(lg: string, code: string, recs: Dict[], S: Dict, squad: 
       ;(r[0] === side ? F : A).push(sh)
       // the goal's card: the scorer's cutout (his club's squad photo) on the left, then the game, his name, the
       // minute, xG and distance, and how it came
-      if (r[5] === 'g') { const ph = thumb(r[8]), dist = Math.round(Math.hypot(105 - r[2], 34 - r[3]))
+      // a saved shot gets the same card, the keeper "saved it" instead of "in goal"
+      if (r[5] === 'g' || r[5] === 's') { const ph = thumb(r[8]), dist = Math.round(Math.hypot(105 - r[2], 34 - r[3])), sv = r[5] === 's'
         // the keeper beaten: the other side's starting keeper, or whoever replaced him before that minute
         const D = r[0] === 'h' ? M.away : M.home, gk0 = (D.players as Dict[]).find(x => x.st && x.pos === 'G')
         const swap = gk0 && (M.subs as Dict[]).find(x => String(x.off) === String(gk0.id) && parseInt(x.min) <= r[1])
         const gk = swap ? (D.players as Dict[]).find(x => String(x.id) === String(swap.on)) : gk0, gph = gk && thumb(String(gk.id))
         GTIPS.set(sh.key, `<div class="gtip">${ph ? `<img src="${ph}" alt="" onerror="this.style.visibility='hidden'">` : `<i>${esc((sh.name || '?').split(/\s+/).map((w: string) => w[0]).slice(0, 2).join(''))}</i>`}
-          <div><div class="mt-top">MD ${g.w} · ${g.ha === 'H' ? 'vs' : 'at'} ${esc(g.opp)} · ${m.gf}-${m.ga}</div><div class="gtn">${esc(sh.name || '?')}</div>
+          <div><div class="mt-top">MD ${g.w} · ${g.ha === 'H' ? 'vs' : 'at'} ${esc(g.opp)} · ${m.gf}-${m.ga}${sv ? ' · <b>saved</b>' : ''}</div><div class="gtn">${esc(sh.name || '?')}</div>
           <div class="gtk"><span><b>${Math.floor(r[1])}′</b>minute</span><span><b>${r[4].toFixed(2)}</b>xG · a ${Math.max(1, Math.round(r[4] * 100))}% chance</span><span><b>${dist} m</b>out</span></div>
           <div class="gts">${[SIT[r[6]], BODY[r[7]], sh.ast && `assist <b>${esc(sh.ast)}</b>`].filter(Boolean).join(' · ')}</div></div>
-          ${gk ? `<div class="gtgk">${gph ? `<img src="${gph}" alt="" onerror="this.style.visibility='hidden'">` : ''}<span>${esc(gk.name.split(' ').slice(1).join(' ') || gk.name)}</span><em>in goal</em></div>` : '<span></span>'}</div>`) }
+          ${gk ? `<div class="gtgk">${gph ? `<img src="${gph}" alt="" onerror="this.style.visibility='hidden'">` : ''}<span>${esc(gk.name.split(' ').slice(1).join(' ') || gk.name)}</span><em>${sv ? 'saved it' : 'in goal'}</em></div>` : '<span></span>'}</div>`) }
     })
   }
   const href = (s: Dict) => ` data-href="matches.html?lg=${lg}&md=${s.md}&m=${s.mid}"`
@@ -63,15 +64,17 @@ export function goalKit(lg: string, code: string, recs: Dict[], S: Dict, squad: 
   // the half pitch, attacking up (68 wide, the 35 m in front of the goal): ● a goal · ○ saved · × the rest. FotMob's y
   // runs from the shooter's RIGHT (checked against ESPN's "left / right side of the box": 1,453 to 4), so x = 68 − y
   const pitch = (L: Dict[], fill: string) => `<svg class="gnp" viewBox="0 -1 68 36"><rect x="0" y="0" width="68" height="35" rx=".8" fill="#e8eee8"/><g fill="none" stroke="#fff" stroke-width=".4"><rect x="13.84" y="0" width="40.32" height="16.5"/><rect x="24.84" y="0" width="18.32" height="5.5"/><path d="M26.7 16.5a9.15 9.15 0 0 0 14.6 0"/></g><rect x="30.34" y="-1" width="7.32" height="1" fill="#15181d"/>
-    ${L.filter(s => s.x >= 70 && s.out !== 'g').map(s => s.out === 's' ? `<circle class="gsh"${fv(s)} cx="${68 - s.y}" cy="${105 - s.x}" r=".55" fill="#fff" style="stroke:${fill}" stroke-width=".3" opacity=".6"/>` : `<path class="gsh"${fv(s)} d="M${68 - s.y - .45} ${105 - s.x - .45}l.9 .9m0-.9l-.9 .9" stroke="#9aa0a8" stroke-width=".25" opacity=".55"/>`).join('')}
+    ${L.filter(s => s.x >= 70 && s.out !== 'g').map(s => s.out === 's' ? `<circle class="gsh gsv" data-gk="${s.key}"${href(s)}${fv(s)} cx="${68 - s.y}" cy="${105 - s.x}" r=".55" fill="#fff" style="stroke:${fill}" stroke-width=".3" opacity=".6"/>` : `<path class="gsh"${fv(s)} d="M${68 - s.y - .45} ${105 - s.x - .45}l.9 .9m0-.9l-.9 .9" stroke="#9aa0a8" stroke-width=".25" opacity=".55"/>`).join('')}
     ${groups(L.filter(s => s.out === 'g')).map(G => { const s = G[0], cx = 68 - s.y, cy = Math.min(33.8, Math.max(1.3, 105 - s.x))
       if (G.length === 1) return `<circle class="gm" data-gk="${s.key}"${href(s)}${fv(s)} cx="${cx}" cy="${cy}" r="1.2" style="fill:${fill}" stroke="#fff" stroke-width=".3"/>`
       // several goals from one spot (every penalty, tap-ins): one dot with the count; hover lists them, click pins the list
       for (const g of G) { GV.set(g.key, { how: SIT[g.sit] || 'other', with: BODY[g.body] || '', from: inBox(g) ? 'inside the box' : 'outside', when: whenOf(g.min), by: g.by, role: g.role, who: g.pid, gm: g.mid })
         GROW.set(g.key, `<a class="gsrow" href="matches.html?lg=${lg}&md=${g.md}&m=${g.mid}"><b>${Math.floor(g.min)}′</b><span>MD ${g.md} · ${g.ha === 'H' ? 'vs' : 'at'} ${esc(g.opp)} ${g.gf}-${g.ga}</span><span class="nm">${esc(g.name || '?')}</span><em>${g.xg.toFixed(2)} xG</em></a>`) }
       return `<g class="gm gst" data-gs="${G.map(g => g.key).join(' ')}" data-sit="${esc(SIT[s.sit] || '')}"><circle cx="${cx}" cy="${cy}" r="1.6" style="fill:${fill}" stroke="#fff" stroke-width=".3"/><text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="central" fill="#fff" font-weight="900">${G.length}</text></g>` }).join('')}</svg>`
-  // the goal, from the shooter's side: posts at 0 and 2, the bar at .667 from the ground — goals only
+  // the goal, from the shooter's side: posts at 0 and 2, the bar at .667 from the ground — the goals (●) over the saved
+  // shots (○, where the keeper stopped them)
   const frame = (L: Dict[], fill: string) => `<svg class="gnf" viewBox="0 0 116 40"><rect x="8" y="4" width="100" height="33.3" fill="url(#gnet)"/><path d="M8 37.3V4H108V37.3" fill="none" stroke="#15181d" stroke-width="1.8" stroke-linejoin="round"/><line x1="0" x2="116" y1="37.3" y2="37.3" stroke="#c9ced4" stroke-width=".6"/>
+    ${L.filter(s => s.out === 's' && s.gx != null).map(s => `<circle class="gsh gsv" data-gk="${s.key}"${href(s)}${fv(s)} cx="${(8 + s.gx * 50).toFixed(1)}" cy="${(4 + (.6667 - s.gy) * 50).toFixed(1)}" r="1.6" fill="#fff" style="stroke:${fill}" stroke-width=".6" opacity=".75"/>`).join('')}
     ${L.filter(s => s.out === 'g' && s.gx != null).map(s => `<circle class="gm" data-gk="${s.key}"${href(s)}${fv(s)} cx="${(8 + s.gx * 50).toFixed(1)}" cy="${(4 + (.6667 - s.gy) * 50).toFixed(1)}" r="2.2" style="fill:${fill}" stroke="#fff" stroke-width=".8"/>`).join('')}</svg>`
   const xg = (L: Dict[]) => L.reduce((a, s) => a + s.xg, 0), gN = (L: Dict[]) => L.filter(s => s.out === 'g').length
   // a side column of numbers: goals, shots, xG and goals minus xG, then small bars — how the goals came, with what,
@@ -157,28 +160,28 @@ export function initGoals(film: HTMLElement, help: (el: HTMLElement) => string) 
     const t = e.target as HTMLElement, row = t.closest<HTMLElement>('.gkr[data-g]')
     if (row) { row.classList.toggle('on'); applyGoalFilters(row.closest<HTMLElement>('.gk')!); return }
     // a click anywhere else (not on a goal, which opens its match or its list) clears every filter
-    if (t.closest('.gm, .gst')) return
+    if (t.closest('.gm, .gst, .gsv')) return
     film.querySelectorAll<HTMLElement>('.gk.filt').forEach(gk => { gk.querySelectorAll('.gkr.on').forEach(r => r.classList.remove('on')); applyGoalFilters(gk) })
   })
   initTip(film, '.ghelp', el => el.classList.contains('xgh') ? XG_HELP : help(el))
   // a goal in the Goals tab: its card above the column's goal, the same goal lit in the net and on the pitch, the rest faded
   // (own class names — .gm, .lit: the film's .gd / .hl styles scale and clear on hover)
   const oneOf = (el: HTMLElement) => el.classList.contains('one') ? el.dataset.vis! : null   // a group filtered down to one goal
-  initTip(film, '.gm[data-gk], .gst', el => el.dataset.gs ? (oneOf(el) ? GTIPS.get(oneOf(el)!) || '' : stackTip(el)) : GTIPS.get(el.dataset.gk!) || '',
+  initTip(film, '.gm[data-gk], .gst, .gsv', el => el.dataset.gs ? (oneOf(el) ? GTIPS.get(oneOf(el)!) || '' : stackTip(el)) : GTIPS.get(el.dataset.gk!) || '',
     // in the full view: laid on the Scorers column, its foot level with the pitch's, so the net and pitch stay free to
     // hover and click
     el => el.closest('.gto')?.querySelector<HTMLElement>('.gksc') || el.closest<HTMLElement>('.gcol')?.querySelector<HTMLElement>('.gnf') || el, true, el => !!el.dataset.gs && !oneOf(el),
     el => el.closest('.gto')?.querySelector<HTMLElement>('.gnp'))
   film.addEventListener('mouseover', e => {
     if (document.getElementById('mtip')?.classList.contains('pinned')) return   // a pinned list keeps its goals lit
-    const d = (e.target as Element).closest<SVGElement>('.gm[data-gk], .gst'), gt = (e.target as Element).closest<HTMLElement>('.gt')
-    film.querySelectorAll('.gt.lit').forEach(g => { if (g !== gt || !d) { g.classList.remove('lit'); g.querySelectorAll('.gm.on').forEach(x => x.classList.remove('on')) } })
+    const d = (e.target as Element).closest<SVGElement>('.gm[data-gk], .gst, .gsv'), gt = (e.target as Element).closest<HTMLElement>('.gt')
+    film.querySelectorAll('.gt.lit').forEach(g => { if (g !== gt || !d) { g.classList.remove('lit'); g.querySelectorAll('.gm.on, .gsv.on').forEach(x => x.classList.remove('on')) } })
     if (!d || !gt) return
     // the goals to light: the dot's own (a group: all of its visible goals), in the net and on the pitch; a goal inside a
     // group lights the group's dot too
     const keys = d.dataset.gs ? (d.dataset.vis ?? d.dataset.gs).split(' ') : [d.dataset.gk!]
-    gt.classList.add('lit'); gt.querySelectorAll('.gm.on').forEach(x => x.classList.remove('on')); d.classList.add('on')
-    keys.forEach(k => gt.querySelectorAll(`.gm[data-gk="${k}"]`).forEach(x => x.classList.add('on')))
+    gt.classList.add('lit'); gt.querySelectorAll('.gm.on, .gsv.on').forEach(x => x.classList.remove('on')); d.classList.add('on')
+    keys.forEach(k => gt.querySelectorAll(`[data-gk="${k}"]`).forEach(x => x.classList.add('on')))
     gt.querySelectorAll<SVGElement>('.gst').forEach(g => { if (keys.some(k => g.dataset.gs!.split(' ').includes(k))) g.classList.add('on') })
   })
 }
