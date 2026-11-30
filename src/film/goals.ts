@@ -63,7 +63,7 @@ export function goalKit(lg: string, code: string, recs: Dict[], S: Dict, squad: 
   const inBox = (s: Dict) => s.x >= 88.5 && s.y >= 13.84 && s.y <= 54.16
   // goals from (nearly) one spot: grouped, each group's members within 1.2 m of its first
   const groups = (G: Dict[]) => { const out: Dict[][] = []; for (const g of G) { const k = out.find(o => Math.hypot(o[0].x - g.x, o[0].y - g.y) <= 1.2); k ? k.push(g) : out.push([g]) } return out }
-  const vals = (s: Dict): Dict => ({ how: SIT[s.sit] || 'other', with: BODY[s.body] || '', from: inBox(s) ? 'inside the box' : 'outside', when: whenOf(s.min), by: s.by, role: s.role, who: s.pid, gm: s.mid, res: RES[s.out] || '' })
+  const vals = (s: Dict): Dict => ({ xg: s.xg, how: SIT[s.sit] || 'other', with: BODY[s.body] || '', from: inBox(s) ? 'inside the box' : 'outside', when: whenOf(s.min), by: s.by, role: s.role, who: s.pid, gm: s.mid, res: RES[s.out] || '' })
   const fv = (s: Dict) => ` data-res="${RES[s.out] || ''}" data-how="${SIT[s.sit] || 'other'}" data-with="${BODY[s.body] || ''}" data-from="${inBox(s) ? 'inside the box' : 'outside'}" data-when="${whenOf(s.min)}" data-by="${s.by}" data-role="${s.role}" data-who="${s.pid}" data-gm="${s.mid}"`
   // the half pitch, attacking up (68 wide, the 35 m in front of the goal): ● a goal · ○ saved · × the rest. FotMob's y
   // runs from the shooter's RIGHT (checked against ESPN's "left / right side of the box": 1,453 to 4), so x = 68 − y
@@ -93,8 +93,8 @@ export function goalKit(lg: string, code: string, recs: Dict[], S: Dict, squad: 
     const nIn = G.filter(inBox).length
     const sid = me ? `sv${SV.size}` : ''; if (me) SV.set(sid, Ls.map(vals))
     return `<div class="gk" data-side="${lb}"${me ? ` data-fix="who=${me}" data-sv="${sid}"` : ''}><div class="sec">${me ? 'His goals' : lb}${help}</div>
-      <div class="gkn"><b data-n="${gN(L)}">${gN(me ? Ls : L)}</b><span><i class="gof">${me ? `of ${gN(L)} ` : ''}</i>goals${og ? ` <em>+${og} own goal${og === 1 ? '' : 's'}</em>` : ''}</span></div>
-      <div class="gks"><span><b>${Ls.length}</b> shots · <b>${sot}</b> on target</span><span>xG <b>${xg(Ls).toFixed(1)}</b><i class="ghelp xgh" aria-label="What is xG">?</i> · <em class="${(lb === 'Conceded' ? d <= 0 : d >= 0) ? 'up' : 'dn'}"><b>${d >= 0 ? '+' : ''}${d.toFixed(1)}</b> vs xG</em></span></div>
+      <div class="gkn"><b data-n="${gN(me ? Ls : L)}">${gN(me ? Ls : L)}</b><span><i class="gof"></i>goals${og ? ` <em>+${og} own goal${og === 1 ? '' : 's'}</em>` : ''}</span></div>
+      <div class="gks"><span><b>${Ls.length}</b> shots · <b>${sot}</b> on target</span><span>xG <b>${xg(Ls).toFixed(1)}</b><i class="ghelp xgh" aria-label="What is xG">?</i> · <em class="${(lb === 'Conceded' ? d <= 0 : d >= 0) ? 'up' : 'dn'}"><b>${d >= 0 ? '+' : ''}${d.toFixed(1)}</b> vs xG</em></span></div>${me ? '<div class="gkfl" hidden></div>' : ''}
       ${me ? hisBars(Ls, fill) : `${bars('How', count(G, s => SIT[s.sit] || 'other'), fill)}${bars('With', count(G.filter(s => BODY[s.body]), s => BODY[s.body]), fill)}${bars('From', ([['inside the box', nIn], ['outside', G.length - nIn]] as [string, number][]).filter(r => r[1]), fill)}${lb === 'Scored' ? bars('By', (['starters', 'off the bench'].map(k => [k, G.filter(g => g.by === k).length]) as [string, number][]).filter(r => r[1]), fill) : ''}${big ? bars('Role', (Object.values(ROLE).map(k => [k, G.filter(g => g.role === k).length]) as [string, number][]).filter(r => r[1]), fill) : ''}${when(G, fill)}`}</div>` }
   // a player's column: the same groups, but HIS SHOTS, each bar split by result — goals · saved · off target · blocked (the
   // Shots bar's colours), no club behind; the number: his goals / his shots. (No Role group: a player has one role.)
@@ -162,7 +162,17 @@ export function applyGoalFilters(gk0: HTMLElement) {
     g.dataset.vis = (vis.length || !soft ? vis : all).join(' '); g.classList.toggle(off, !vis.length); g.classList.toggle('one', vis.length === 1)
     g.querySelector('text')!.textContent = vis.length > 1 ? String(vis.length) : !vis.length && soft ? String(all.length) : ''; inGroups += vis.length })
   const n = gk.querySelector<HTMLElement>('.gkn b')!, shown = col.querySelectorAll(`.gnp .gm[data-gk]:not(.${off})`).length + inGroups
-  n.textContent = any ? String(shown) : n.dataset.n!; gk.querySelector('.gof')!.textContent = any ? `of ${n.dataset.n} ` : ''
+  const his = SV.get(gk.dataset.sv || '')
+  if (!his) { n.textContent = any ? String(shown) : n.dataset.n!; gk.querySelector('.gof')!.textContent = any ? `of ${n.dataset.n} ` : '' }
+  else {
+    // a player's card: the big number is his season total, always; with a filter on, a line under the KPIs counts what
+    // is shown — the picks, then shots · goals · xG
+    const fl = gk.querySelector<HTMLElement>('.gkfl')!, picks = Object.entries(want).filter(([k]) => k !== fix![0])
+    fl.hidden = !picks.length
+    if (picks.length) { const L = his.filter(v => Object.entries(want).every(([k, vs]) => vs.includes(v[k] || ''))), gl = L.filter(v => v.res === 'goals').length
+      const lbl = picks.map(([k, vs]) => k === 'gm' ? `${vs.length} game${vs.length === 1 ? '' : 's'}` : vs.join(' or ')).join(' · ')
+      fl.innerHTML = `<span>${esc(lbl)}</span><b>${L.length}</b> shot${L.length === 1 ? '' : 's'} · <b>${gl}</b> goal${gl === 1 ? '' : 's'} · xG <b>${L.reduce((a, v) => a + (v.xg || 0), 0).toFixed(1)}</b>` }
+  }
   // every bar recounted within the OTHER groups' filters (its own group stays whole, so a sibling can still be added);
   // the full-season bar stays behind as a ghost
   const goals: Dict[] = [...col.querySelectorAll<HTMLElement>('.gnp .gm[data-gk]')].map(g => g.dataset)

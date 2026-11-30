@@ -80,3 +80,5 @@ body.view-goals .card.hasg .pane-pgoals{display:block}
 .gkr.gsx:not(.gkc){grid-template-columns:78px 1fr 34px}.gsx b small{font-size:.8em;font-weight:600;color:#9aa0a8}
 .gsxw{position:absolute;left:0;top:0;width:100%;height:100%;display:flex}.gsxw .gsxs{flex:none;height:100%;min-width:0;transition:width .15s,height .15s}.gsxw .gsxs:first-child{border-radius:2px 0 0 2px}
 .gsxw.v{flex-direction:column-reverse}.gsxw.v .gsxs{width:100%;height:auto}.gsx .bw s{opacity:.35}
+/* a player's card, a filter on: what is shown, under the KPIs (the big number stays his season total) */
+.gkfl{font-size:12px;color:#5b626c;background:color-mix(in srgb,var(--c2) 9%,#fff);border-left:3px solid var(--c2);border-radius:3px;padding:4px 7px;line-height:1.35}.gkfl[hidden]{display:none}.gkfl span{display:block;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--c2)}.gkfl b{color:#15181d;font-weight:800}
