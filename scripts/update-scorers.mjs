@@ -23,7 +23,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { LEAGUES, CUR, get, pool, standIns, espn, squad, matchPlayer, savePhoto, getPhoto, photoUrls, clubPhoto, PHOTOS, DATA } from './lib/football.mjs'
+import { LEAGUES, CUR, get, pool, standIns, espn, squad, matchPlayer, savePhoto, getPhoto, photoUrls, keepPhoto, clubPhoto, PHOTOS, DATA } from './lib/football.mjs'
 import { outfieldSeason } from '../src/film/season.ts'
 
 const __dir = path.dirname(fileURLToPath(import.meta.url))
@@ -101,8 +101,9 @@ if (!NO_PHOTOS) {
     if (club) { const file = path.join(PHOTOS, `${p.espnId}.webp`); p.photo = `players/${p.espnId}.webp`; p._match = 'club site'
       if (!DRY && (photoCache[p.espnId] !== 'club' || !fs.existsSync(file))) { await savePhoto(fs.readFileSync(club), file); photoCache[p.espnId] = 'club' } return }
     const hit = matchPlayer(await squad(p.lg, p.team), { name: p.full || p.name, jersey: p.jersey })
-    if (!hit?.src) { warns.push(`photo: no official photo for ${p.name} (${p.lg} ${p.team}) → initials`); p.photo = null; return }
     const file = path.join(PHOTOS, `${p.espnId}.webp`)
+    if (!hit?.src && await keepPhoto(p.lg, p.team, photoCache[p.espnId], file)) { p.photo = `players/${p.espnId}.webp`; p._match = 'kept (feed down)'; return }
+    if (!hit?.src) { warns.push(`photo: no official photo for ${p.name} (${p.lg} ${p.team}) → initials`); p.photo = null; return }
     p.photo = `players/${p.espnId}.webp`; p._match = `${hit.names.find(Boolean)} #${hit.num}`
     if (DRY || (photoUrls(hit).includes(photoCache[p.espnId]) && fs.existsSync(file))) return
     const [buf, url] = await getPhoto(hit)

@@ -87,6 +87,9 @@ export async function squad(lg, code) {
   if (!squadCache.has(k)) squadCache.set(k, SQUAD[lg](code).catch(e => { console.warn(`  ! squad ${lg} ${code}: ${e.message}`); return [] }))
   return squadCache.get(k)
 }
+// a league's feed is down (LaLiga changed its key, Dec 2026) = an empty squad list, not a club without photos: the portrait
+// we already hold for that player stays
+export const keepPhoto = async (lg, code, cached, file) => !!cached && fs.existsSync(file) && !(await squad(lg, code)).length
 let legaTeams = null, plTeams = null, l1Clubs = null
 const SQUAD = {
   async ITA(code) {

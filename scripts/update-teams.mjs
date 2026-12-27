@@ -13,7 +13,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { LEAGUES, CUR, get, pool, espn, loadLeague, squad, matchPlayer, makeCodeFor, savePhoto, getPhoto, photoUrls, minutesOf, standIns, clubPhoto, PHOTOS, DATA, ROOT } from './lib/football.mjs'
+import { LEAGUES, CUR, get, pool, espn, loadLeague, squad, matchPlayer, makeCodeFor, savePhoto, getPhoto, photoUrls, keepPhoto, minutesOf, standIns, clubPhoto, PHOTOS, DATA, ROOT } from './lib/football.mjs'
 
 const args = process.argv.slice(2)
 const has = (f) => args.includes(f)
@@ -128,8 +128,9 @@ await pool(teams, 3, async (t) => {
     if (club) { const file = path.join(SQUAD_DIR, `${p.espnId}.webp`); p.thumb = `squad/${p.espnId}.webp`; p._src = 'club'; thumbs++
       if (!DRY && (squadCache[p.espnId] !== 'club' || !fs.existsSync(file))) { await savePhoto(fs.readFileSync(club), file, 200, 72); squadCache[p.espnId] = 'club' } return }
     const hit = matchPlayer(official, { name: p.name, jersey: p.jersey })
-    if (!hit?.src) { noThumb++; return }
     const file = path.join(SQUAD_DIR, `${p.espnId}.webp`)
+    if (!hit?.src && await keepPhoto(LG, t.code, squadCache[p.espnId], file)) { p.thumb = `squad/${p.espnId}.webp`; p._src = squadCache[p.espnId]; thumbs++; return }
+    if (!hit?.src) { noThumb++; return }
     p.thumb = `squad/${p.espnId}.webp`; p._src = hit.src; thumbs++
     if (DRY || (photoUrls(hit).includes(squadCache[p.espnId]) && fs.existsSync(file))) { p._src = squadCache[p.espnId] || hit.src; return }
     const [buf, url] = await getPhoto(hit)
